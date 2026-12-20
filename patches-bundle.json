@@ -1,5 +1,5 @@
 {
-  "created_at": "2026-12-20T17:38:00",
+  "created_at": "12/20/2026 17:41:08",
   "description": "### Patches\n\n- **Double-tap to seek**: YouTube-style double-tap left/right on the SoundCloud player to rewind/fast-forward 10s, accumulating time on consecutive taps.\n\n### Supported versions\n\n- SoundCloud `2026.12.04-beta`",
   "download_url": "https://github.com/warleysr/soundcloud-patches/releases/download/v1.0.0/patches-1.0.0.mpp",
   "version": "1.0.0"
