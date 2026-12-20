@@ -119,18 +119,30 @@ public final class DoubleTapSeekPatch {
     }
 
     /**
+     * Extracts PlaySessionController from a TrackPagePresenter instance.
+     * The method body is replaced at patch time with the resolved DEX field access.
+     */
+    private static Object extractPlaySessionController(Object presenter) {
+        return null;
+    }
+
+    /**
      * Attaches the YouTube-style double-tap seek handler to PlayerTrackArtworkView.
      * Other views passed through TrackPagePresenter's clickable loop are ignored.
      */
     public static void setupArtworkView(
             View view,
-            View.OnClickListener clickListener,
-            Object playSessionController
+            View.OnClickListener clickListener
     ) {
-        if (view == null || playSessionController == null) {
+        if (view == null || clickListener == null) {
             return;
         }
         if (!view.getClass().getName().endsWith("PlayerTrackArtworkView")) {
+            return;
+        }
+
+        Object playSessionController = extractPlaySessionController(clickListener);
+        if (playSessionController == null) {
             return;
         }
 

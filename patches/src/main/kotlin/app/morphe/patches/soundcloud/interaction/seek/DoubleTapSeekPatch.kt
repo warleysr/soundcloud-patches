@@ -13,7 +13,6 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.intOption
 import app.morphe.patches.soundcloud.shared.Constants.COMPATIBILITY_SOUNDCLOUD
-import app.morphe.util.getFreeRegisterProvider
 import app.morphe.util.getReference
 import app.morphe.util.returnEarly
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -69,6 +68,22 @@ val doubleTapSeekPatch = bytecodePatch(
             """
         )
 
+        // 3b. Patch DoubleTapSeekPatch.extractPlaySessionController(Object) to read the
+        //     PlaySessionController field from TrackPagePresenter without using extra registers in i().
+        Fingerprint(
+            definingClass = EXTENSION_CLASS,
+            name = "extractPlaySessionController",
+            parameters = listOf("Ljava/lang/Object;"),
+            returnType = "Ljava/lang/Object;"
+        ).method.addInstructions(
+            0,
+            """
+                check-cast p0, $TRACK_PAGE_PRESENTER_CLASS
+                iget-object p0, p0, $playSessionControllerField
+                return-object p0
+            """
+        )
+
         // 4. Resolve PlayState.isPlaying() (c()Z) and PlayState.speed() (b()F), and patch
         //    DoubleTapSeekPatch.extractAndUpdatePlayState(Object).
         val playStateIsPlayingMethod =
@@ -112,7 +127,7 @@ val doubleTapSeekPatch = bytecodePatch(
         )
 
         // 7. Hook TrackPagePresenter.i(View, PlayerItem) right after view.setOnClickListener(this)
-        //    to attach our double-tap touch handler to PlayerTrackArtworkView.
+        //    to attach our double-tap touch handler to PlayerTrackArtworkView (zero extra registers).
         TrackPagePresenterBindViewFingerprint.let { match ->
             val setClickMatch = match.instructionMatches[2]
             val setClickInstruction = setClickMatch.instruction as FiveRegisterInstruction
@@ -120,19 +135,9 @@ val doubleTapSeekPatch = bytecodePatch(
             val listenerReg = setClickInstruction.registerD
             val insertIndex = setClickMatch.index + 1
 
-            val controllerReg = match.method.getFreeRegisterProvider(
+            match.method.addInstruction(
                 insertIndex,
-                viewReg,
-                listenerReg
-            ).getFreeRegister()
-
-            match.method.addInstructions(
-                insertIndex,
-                """
-                    move-object/from16 v$controllerReg, p0
-                    iget-object v$controllerReg, v$controllerReg, $playSessionControllerField
-                    invoke-static { v$viewReg, v$listenerReg, v$controllerReg }, $EXTENSION_CLASS->setupArtworkView(Landroid/view/View;Landroid/view/View${'$'}OnClickListener;Ljava/lang/Object;)V
-                """
+                "invoke-static { v$viewReg, v$listenerReg }, $EXTENSION_CLASS->setupArtworkView(Landroid/view/View;Landroid/view/View${'$'}OnClickListener;)V"
             )
         }
     }
